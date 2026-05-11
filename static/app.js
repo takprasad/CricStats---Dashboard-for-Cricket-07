@@ -774,94 +774,135 @@ async function getLlamaUrl() {
 // ─────────────────────────────────────────────
 // PLAYER PROFILE CARD
 // ─────────────────────────────────────────────
+
+// Stores current player data across all formats for tab switching
+let _pcData = {};
+
 async function showPlayerCard(playerName, currentFmt) {
-  // Fetch full DB to get all-format data
   let db;
   try { db = await apiFetch("/api/db"); } catch (e) { alert("Could not load player data."); return; }
 
   const fmts = ["T20", "ODI", "Test"];
-  const fmtColor = { T20: "var(--gold)", ODI: "var(--accent)", Test: "var(--blue)" };
+  _pcData = {};
 
-  // Build sections for each format
-  let sectionsHtml = "";
-
+  // Collect data for each format
   for (const fmt of fmts) {
-    const fmtData = db[fmt] || {};
-    const batRaw  = fmtData.batting  && fmtData.batting[playerName]  ? fmtData.batting[playerName]  : null;
-    const bowlRaw = fmtData.bowling  && fmtData.bowling[playerName]  ? fmtData.bowling[playerName]  : null;
-
-    // Also try case-insensitive match
-    if (!batRaw && fmtData.batting) {
-      const key = Object.keys(fmtData.batting).find(k => k.toLowerCase() === playerName.toLowerCase());
-      if (key) { /* use key */ }
+    const fmtData  = db[fmt] || {};
+    const batRaw   = fmtData.batting?.[playerName]  || null;
+    const bowlRaw  = fmtData.bowling?.[playerName]  || null;
+    if (batRaw || bowlRaw) {
+      _pcData[fmt] = {
+        bat:  batRaw  ? calcBat(batRaw)   : null,
+        bowl: bowlRaw ? calcBowl(bowlRaw) : null,
+        isTest: fmt === "Test",
+      };
     }
-
-    if (!batRaw && !bowlRaw) continue;
-
-    const col = fmtColor[fmt];
-    sectionsHtml += `<div class="pc-fmt-section">
-      <div class="pc-fmt-label" style="color:${col}">${fmt}</div>`;
-
-    if (batRaw) {
-      const b = calcBat(batRaw);
-      sectionsHtml += `
-      <div class="pc-stat-group">
-        <div class="pc-group-title">🏏 Batting</div>
-        <div class="pc-stats-grid">
-          <div class="pc-stat"><div class="pc-val">${b.matches}</div><div class="pc-key">M</div></div>
-          <div class="pc-stat"><div class="pc-val">${b.inns}</div><div class="pc-key">INN</div></div>
-          <div class="pc-stat"><div class="pc-val">${b.notOut}</div><div class="pc-key">NO</div></div>
-          <div class="pc-stat"><div class="pc-val td-hi" style="color:var(--gold)">${b.runs}</div><div class="pc-key">RUNS</div></div>
-          <div class="pc-stat"><div class="pc-val">${b.hs}</div><div class="pc-key">HS</div></div>
-          <div class="pc-stat"><div class="pc-val">${b.avg}</div><div class="pc-key">AVG</div></div>
-          <div class="pc-stat"><div class="pc-val">${b.sr}</div><div class="pc-key">SR</div></div>
-          <div class="pc-stat"><div class="pc-val">${b.fours}</div><div class="pc-key">4s</div></div>
-          <div class="pc-stat"><div class="pc-val" style="color:var(--gold)">${b.sixes}</div><div class="pc-key">6s</div></div>
-          <div class="pc-stat"><div class="pc-val">${b.fifties}</div><div class="pc-key">50s</div></div>
-          <div class="pc-stat"><div class="pc-val" style="color:var(--gold)">${b.hundreds}</div><div class="pc-key">100s</div></div>
-          ${fmt === "Test" ? `<div class="pc-stat"><div class="pc-val">${b.dbl}</div><div class="pc-key">200s</div></div>` : ""}
-        </div>
-      </div>`;
-    }
-
-    if (bowlRaw) {
-      const bw = calcBowl(bowlRaw);
-      sectionsHtml += `
-      <div class="pc-stat-group">
-        <div class="pc-group-title">🎳 Bowling</div>
-        <div class="pc-stats-grid">
-          <div class="pc-stat"><div class="pc-val">${bw.spells}</div><div class="pc-key">SPELLS</div></div>
-          <div class="pc-stat"><div class="pc-val">${bw.overs}</div><div class="pc-key">OVERS</div></div>
-          <div class="pc-stat"><div class="pc-val">${bw.maidens}</div><div class="pc-key">MDNS</div></div>
-          <div class="pc-stat"><div class="pc-val">${bw.runs}</div><div class="pc-key">RUNS</div></div>
-          <div class="pc-stat"><div class="pc-val td-hi" style="color:var(--accent)">${bw.wickets}</div><div class="pc-key">WKTS</div></div>
-          <div class="pc-stat"><div class="pc-val">${bw.avg}</div><div class="pc-key">AVG</div></div>
-          <div class="pc-stat"><div class="pc-val" style="color:${econColor(bw.economy)}">${bw.economy}</div><div class="pc-key">ECON</div></div>
-          <div class="pc-stat"><div class="pc-val">${bw.sr}</div><div class="pc-key">SR</div></div>
-          <div class="pc-stat"><div class="pc-val" style="color:var(--red)">${bw.fiveW}</div><div class="pc-key">5W</div></div>
-          ${fmt === "Test" ? `<div class="pc-stat"><div class="pc-val">${bw.tenW}</div><div class="pc-key">10W</div></div>` : ""}
-        </div>
-      </div>`;
-    }
-
-    sectionsHtml += `</div>`;
   }
 
-  if (!sectionsHtml) {
-    sectionsHtml = `<div style="color:var(--text2);text-align:center;padding:24px">No stats recorded for this player.</div>`;
+  const availFmts = Object.keys(_pcData);
+  if (!availFmts.length) {
+    alert("No stats found for this player.");
+    return;
   }
 
-  const modal = document.getElementById("player-modal");
+  // Build tab pills — only for formats that have data
+  const tabsHtml = availFmts.map(fmt => `
+    <button class="pc-tab pc-tab-${fmt}" onclick="pcSwitchTab('${fmt}', this)">${fmt}</button>
+  `).join("");
+
+  // Set header & tabs
   document.getElementById("pc-player-name").textContent = playerName;
-  document.getElementById("pc-body").innerHTML = sectionsHtml;
-  modal.classList.add("open");
+  document.getElementById("pc-tabs").innerHTML = tabsHtml;
+
+  // Show the currentFmt tab if available, else first available
+  const startFmt = _pcData[currentFmt] ? currentFmt : availFmts[0];
+  const startBtn = document.querySelector(`.pc-tab-${startFmt}`);
+  if (startBtn) startBtn.classList.add("active");
+  pcRenderStats(startFmt);
+
+  document.getElementById("player-modal").classList.add("open");
+}
+
+function pcSwitchTab(fmt, btn) {
+  document.querySelectorAll(".pc-tab").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  pcRenderStats(fmt);
+}
+
+function pcRenderStats(fmt) {
+  const d = _pcData[fmt];
+  if (!d) return;
+
+  let batHtml  = "";
+  let bowlHtml = "";
+
+  if (d.bat) {
+    const b = d.bat;
+    const batItems = [
+      { label: "Matches",      val: b.matches },
+      { label: "Innings",      val: b.inns },
+      { label: "Not Out",      val: b.notOut },
+      { label: "Runs",         val: b.runs,    hi: true },
+      { label: "High Score",   val: b.hs },
+      { label: "Average",      val: b.avg },
+      { label: "Strike Rate",  val: b.sr },
+      { label: "Fours",        val: b.fours },
+      { label: "Sixes",        val: b.sixes,   gold: true },
+      { label: "Fifties",      val: b.fifties },
+      { label: "Hundreds",     val: b.hundreds, gold: true },
+      ...(d.isTest ? [{ label: "Double 100s", val: b.dbl }] : []),
+    ];
+    batHtml = batItems.map(it =>
+      `<div class="pc-stat-item">
+        <div class="pc-stat-label">${it.label}</div>
+        <div class="pc-stat-value${it.hi ? " pc-hi" : it.gold ? " pc-gold" : ""}">${it.val}</div>
+      </div>`
+    ).join("");
+  } else {
+    batHtml = `<div class="pc-no-data">No batting data</div>`;
+  }
+
+  if (d.bowl) {
+    const bw = d.bowl;
+    const bowlItems = [
+      { label: "Spells",    val: bw.spells },
+      { label: "Overs",     val: bw.overs },
+      { label: "Maidens",   val: bw.maidens },
+      { label: "Runs",      val: bw.runs },
+      { label: "Wickets",   val: bw.wickets, hi: true },
+      { label: "Average",   val: bw.avg },
+      { label: "Economy",   val: bw.economy, econ: true },
+      { label: "Strike Rate", val: bw.sr },
+      { label: "5-Wickets", val: bw.fiveW,  red: true },
+      ...(d.isTest ? [{ label: "10-Wickets", val: bw.tenW }] : []),
+    ];
+    bowlHtml = bowlItems.map(it => {
+      const cls = it.hi ? " pc-hi" : it.gold ? " pc-gold" : it.red ? " pc-red" : it.econ ? ` pc-econ-${econClass(bw.economy)}` : "";
+      return `<div class="pc-stat-item">
+        <div class="pc-stat-label">${it.label}</div>
+        <div class="pc-stat-value${cls}">${it.val}</div>
+      </div>`;
+    }).join("");
+  } else {
+    bowlHtml = `<div class="pc-no-data">No bowling data</div>`;
+  }
+
+  document.getElementById("pc-bat-grid").innerHTML  = batHtml;
+  document.getElementById("pc-bowl-grid").innerHTML = bowlHtml;
+}
+
+function econClass(e) {
+  const v = parseFloat(e);
+  if (isNaN(v)) return "mid";
+  if (v < 6)  return "good";
+  if (v < 9)  return "mid";
+  return "bad";
 }
 
 function closePlayerCard() {
   document.getElementById("player-modal").classList.remove("open");
 }
 
-// Close on backdrop click
 document.addEventListener("click", e => {
   if (e.target.id === "player-modal") closePlayerCard();
 });

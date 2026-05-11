@@ -221,15 +221,36 @@
 <!-- ── PLAYER PROFILE MODAL ── -->
 <div id="player-modal" class="player-modal-overlay">
   <div class="player-modal-box">
-    <div class="player-modal-head">
-      <div>
-        <div class="pc-avatar">🏏</div>
-        <div id="pc-player-name" class="pc-name"></div>
-        <div class="pc-subtitle">Player Profile</div>
+
+    <!-- Hero header -->
+    <div class="pc-hero">
+      <div class="pc-hero-orb pc-orb1"></div>
+      <div class="pc-hero-orb pc-orb2"></div>
+      <button class="pc-close-btn" onclick="closePlayerCard()">✕</button>
+      <div class="pc-hero-content">
+        <div class="pc-hero-icon">🏏</div>
+        <div id="pc-player-name" class="pc-hero-name"></div>
+        <div class="pc-hero-sub">Player Profile</div>
       </div>
-      <button class="pc-close" onclick="closePlayerCard()">✕</button>
     </div>
-    <div id="pc-body" class="pc-body"></div>
+
+    <!-- Format tabs -->
+    <div class="pc-tabs-row">
+      <div id="pc-tabs" class="pc-tabs"></div>
+    </div>
+
+    <!-- Stats content -->
+    <div class="pc-stats-wrapper">
+      <div class="pc-stats-box">
+        <div class="pc-box-title">🏏 Batting Stats</div>
+        <div id="pc-bat-grid" class="pc-stat-grid"></div>
+      </div>
+      <div class="pc-stats-box">
+        <div class="pc-box-title">🎳 Bowling Stats</div>
+        <div id="pc-bowl-grid" class="pc-stat-grid"></div>
+      </div>
+    </div>
+
   </div>
 </div>
 
