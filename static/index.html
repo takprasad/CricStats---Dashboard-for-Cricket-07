@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CricStats — Cricket Statistics Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800;900&family=Barlow:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="logo">🏏 Cric<span class="logo-accent">Stats</span>
+    <span class="logo-chip">GEMMA 4:2b · LLAMA.CPP</span>
+  </div>
+  <nav class="nav">
+    <button class="nav-btn active" id="nav-dashboard" onclick="showPage('dashboard')">Dashboard</button>
+    <button class="nav-btn" id="nav-upload"    onclick="showPage('upload')">Upload Match</button>
+    <button class="nav-btn" id="nav-manual"    onclick="showPage('manual')">Manual Entry</button>
+    <button class="nav-btn" id="nav-settings"  onclick="showPage('settings')">⚙ Settings</button>
+  </nav>
+</header>
+
+<!-- ═══════════════════ DASHBOARD ═══════════════════ -->
+<main id="page-dashboard" class="container">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Player Statistics</h1>
+      <p class="page-sub">Cumulative career stats — separated by format</p>
+    </div>
+    <div class="fmt-pills" id="dash-fmt-pills">
+      <button class="fmt-pill T20 active" onclick="switchDashFmt('T20',this)">T20</button>
+      <button class="fmt-pill ODI"        onclick="switchDashFmt('ODI',this)">ODI</button>
+      <button class="fmt-pill Test"       onclick="switchDashFmt('Test',this)">Test</button>
+    </div>
+  </div>
+  <div id="dash-content"></div>
+</main>
+
+<!-- ═══════════════════ UPLOAD ═══════════════════ -->
+<main id="page-upload" class="container" style="display:none">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Upload Match Scorecard</h1>
+      <p class="page-sub">
+        <span class="chip chip-gold">T20 / ODI</span> 2 images &nbsp;·&nbsp;
+        <span class="chip chip-blue">Test</span> 4 images
+      </p>
+    </div>
+  </div>
+
+  <!-- Step 1 -->
+  <div class="card mb20">
+    <div class="card-head">
+      <span class="step-badge">1</span>
+      <span class="card-title">Select Match Format</span>
+    </div>
+    <div class="card-body">
+      <div class="fmt-pills" id="upload-fmt-pills">
+        <button class="fmt-pill T20"  onclick="selectUploadFmt('T20',this)">T20 · 2 images</button>
+        <button class="fmt-pill ODI"  onclick="selectUploadFmt('ODI',this)">ODI · 2 images</button>
+        <button class="fmt-pill Test" onclick="selectUploadFmt('Test',this)">Test · 4 images</button>
+      </div>
+      <p id="fmt-hint" class="hint" style="margin-top:12px">Select a format to see required image slots.</p>
+    </div>
+  </div>
+
+  <!-- Step 2: slot grid -->
+  <div class="card mb20" id="slots-card">
+    <div class="card-head">
+      <span class="step-badge">2</span>
+      <span class="card-title">Upload Scorecard Images</span>
+      <span id="slots-prog" class="ml-auto hint">Select a format first</span>
+    </div>
+    <div class="card-body" id="slots-body">
+      <div class="empty-state">
+        <div class="empty-icon">📋</div>
+        <p class="empty-title">Choose a format above</p>
+        <p class="empty-sub">Image upload slots will appear here.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Step 3: extract + save -->
+  <div class="card mb20" id="process-card" style="display:none">
+    <div class="card-head">
+      <span class="step-badge">3</span>
+      <span class="card-title">Extract &amp; Save</span>
+    </div>
+    <div class="card-body">
+      <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center">
+        <button class="btn btn-primary" id="extract-btn" onclick="extractAll()">🤖 Extract All with AI</button>
+        <button class="btn btn-blue"    id="save-btn"    onclick="saveAll()" style="display:none">✅ Save to Database</button>
+        <button class="btn btn-ghost"                    onclick="resetUpload()">↺ Reset</button>
+      </div>
+      <div id="extract-status" class="statusbar mt12"></div>
+      <div id="extracted-results" class="mt16"></div>
+    </div>
+  </div>
+</main>
+
+<!-- ═══════════════════ MANUAL ENTRY ═══════════════════ -->
+<main id="page-manual" class="container" style="display:none">
+  <div class="page-header">
+    <h1 class="page-title">Manual Entry</h1>
+    <p class="page-sub">Add individual innings or bowling spells by hand</p>
+  </div>
+
+  <div class="mb20">
+    <p class="section-label">Match Format</p>
+    <div class="fmt-pills" id="manual-fmt-pills">
+      <button class="fmt-pill T20"  onclick="selectManualFmt('T20',this)">T20</button>
+      <button class="fmt-pill ODI"  onclick="selectManualFmt('ODI',this)">ODI</button>
+      <button class="fmt-pill Test" onclick="selectManualFmt('Test',this)">Test</button>
+    </div>
+  </div>
+
+  <div class="tab-bar">
+    <div class="tab active" id="tab-bat"  onclick="switchManualTab('batting',this)">🏏 Batting Innings</div>
+    <div class="tab"        id="tab-bowl" onclick="switchManualTab('bowling',this)">🎳 Bowling Spell</div>
+  </div>
+
+  <!-- Batting form -->
+  <div class="card mb16" id="manual-bat-form">
+    <div class="card-head"><span class="card-title">Batting Innings Entry</span></div>
+    <div class="card-body">
+      <div class="form-grid">
+        <div class="fld fld-wide"><label>Player Name *</label><input id="mb-name" placeholder="e.g. V. Kohli"></div>
+        <div class="fld"><label>Runs</label><input id="mb-runs"  type="number" min="0" value="0"></div>
+        <div class="fld"><label>Balls Faced</label><input id="mb-balls" type="number" min="0" value="0"></div>
+        <div class="fld"><label>Fours (4s)</label><input id="mb-fours" type="number" min="0" value="0"></div>
+        <div class="fld"><label>Sixes (6s)</label><input id="mb-sixes" type="number" min="0" value="0"></div>
+        <div class="fld"><label>Dismissal</label>
+          <select id="mb-out">
+            <option value="1">Out / Dismissed</option>
+            <option value="0">Not Out</option>
+          </select>
+        </div>
+        <div class="fld" id="fld-bat-inn" style="display:none"><label>Innings # (Test)</label>
+          <select id="mb-inn">
+            <option value="1">1st Innings</option>
+            <option value="2">2nd Innings</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn btn-primary" onclick="addManualBat()">+ Add Innings</button>
+    </div>
+  </div>
+
+  <!-- Bowling form -->
+  <div class="card mb16" id="manual-bowl-form" style="display:none">
+    <div class="card-head"><span class="card-title">Bowling Spell Entry</span></div>
+    <div class="card-body">
+      <div class="form-grid">
+        <div class="fld fld-wide"><label>Player Name *</label><input id="mw-name" placeholder="e.g. J. Bumrah"></div>
+        <div class="fld"><label>Overs</label><input id="mw-overs"   type="number" min="0" step="0.1" value="0"></div>
+        <div class="fld"><label>Runs Given</label><input id="mw-runs"    type="number" min="0" value="0"></div>
+        <div class="fld"><label>Wickets</label><input id="mw-wkts"   type="number" min="0" max="10" value="0"></div>
+        <div class="fld"><label>Maidens</label><input id="mw-maidens" type="number" min="0" value="0"></div>
+        <div class="fld" id="fld-bowl-inn" style="display:none"><label>Innings # (Test)</label>
+          <select id="mw-inn">
+            <option value="1">1st Innings</option>
+            <option value="2">2nd Innings</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn btn-primary" onclick="addManualBowl()">+ Add Spell</button>
+    </div>
+  </div>
+
+  <div id="manual-status" class="statusbar"></div>
+</main>
+
+<!-- ═══════════════════ SETTINGS ═══════════════════ -->
+<main id="page-settings" class="container" style="display:none">
+  <div class="page-header">
+    <h1 class="page-title">Settings</h1>
+    <p class="page-sub">Configure llama.cpp connection</p>
+  </div>
+
+  <div class="card mb20" style="max-width:640px">
+    <div class="card-head"><span class="card-title">llama.cpp Server</span></div>
+    <div class="card-body">
+      <div class="fld mb16">
+        <label>Server Endpoint URL</label>
+        <input id="s-url" value="http://localhost:8080/v1/chat/completions" class="mono-input">
+      </div>
+      <div class="info-box mb16">
+        <p class="info-title">⚡ Start command for Gemma 4:2b with vision:</p>
+        <code class="code-block">./llama-server \
+  -m gemma-4-2b-it-Q4_K_M.gguf \
+  --mmproj mmproj-gemma-4-2b-f16.gguf \
+  -c 4096 \
+  --port 8080 \
+  -ngl 99</code>
+        <p class="info-title mt12">Download models from Hugging Face:</p>
+        <code class="code-block">huggingface-cli download google/gemma-3-4b-it-GGUF \
+  gemma-4-2b-it-Q4_K_M.gguf mmproj-gemma-4-2b-f16.gguf</code>
+      </div>
+      <div style="display:flex;gap:10px">
+        <button class="btn btn-primary" onclick="saveSettings()">Save Settings</button>
+        <button class="btn btn-ghost"   onclick="testConnection()">Test Connection</button>
+      </div>
+      <div id="settings-status" class="statusbar mt12"></div>
+    </div>
+  </div>
+
+  <div class="card mb20" style="max-width:640px">
+    <div class="card-head"><span class="card-title">Database</span></div>
+    <div class="card-body">
+      <p class="hint mb16">All stats are stored in <code>cricstats_db.json</code> next to app.py on your server.</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn btn-ghost" onclick="exportDB()">⬇ Export JSON</button>
+        <button class="btn btn-danger-outline" onclick="confirmClearAll()">🗑 Clear All Data</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,169 @@
+{
+  "T20": {
+    "batting": {
+      "Yevray Singh": {
+        "name": "Yevray Singh",
+        "innings": [
+          {
+            "runs": 45,
+            "balls": 19,
+            "fours": 6,
+            "sixes": 2,
+            "out": 0,
+            "inn": 1
+          }
+        ],
+        "matches": 1
+      },
+      "V.Seway": {
+        "name": "V.Seway",
+        "innings": [
+          {
+            "runs": 0,
+            "balls": 2,
+            "fours": 0,
+            "sixes": 0,
+            "out": 0,
+            "inn": 1
+          }
+        ],
+        "matches": 1
+      },
+      "P. Tak": {
+        "name": "P. Tak",
+        "innings": [
+          {
+            "runs": 111,
+            "balls": 41,
+            "fours": 5,
+            "sixes": 12,
+            "out": 0,
+            "inn": 1
+          }
+        ],
+        "matches": 1
+      },
+      "S.Tendehar": {
+        "name": "S.Tendehar",
+        "innings": [
+          {
+            "runs": 37,
+            "balls": 10,
+            "fours": 0,
+            "sixes": 5,
+            "out": 0,
+            "inn": 1
+          }
+        ],
+        "matches": 1
+      },
+      "J.Krumble": {
+        "name": "J.Krumble",
+        "innings": [
+          {
+            "runs": 13,
+            "balls": 2,
+            "fours": 0,
+            "sixes": 1,
+            "out": 0,
+            "inn": 1
+          }
+        ],
+        "matches": 1
+      },
+      "S.Gungly": {
+        "name": "S.Gungly",
+        "innings": [
+          {
+            "runs": 13,
+            "balls": 8,
+            "fours": 1,
+            "sixes": 0,
+            "out": 0,
+            "inn": 1
+          }
+        ],
+        "matches": 1
+      },
+      "M.Kerthick": {
+        "name": "M.Kerthick",
+        "innings": [
+          {
+            "runs": 0,
+            "balls": 2,
+            "fours": 0,
+            "sixes": 0,
+            "out": 0,
+            "inn": 1
+          }
+        ],
+        "matches": 1
+      },
+      "D.Dhenier": {
+        "name": "D.Dhenier",
+        "innings": [
+          {
+            "runs": 12,
+            "balls": 6,
+            "fours": 0,
+            "sixes": 1,
+            "out": 0,
+            "inn": 1
+          }
+        ],
+        "matches": 1
+      },
+      "Hurvaj Singh": {
+        "name": "Hurvaj Singh",
+        "innings": [
+          {
+            "runs": 0,
+            "balls": 4,
+            "fours": 0,
+            "sixes": 0,
+            "out": 0,
+            "inn": 1
+          }
+        ],
+        "matches": 1
+      },
+      "Z.Kalm": {
+        "name": "Z.Kalm",
+        "innings": [
+          {
+            "runs": 0,
+            "balls": 3,
+            "fours": 0,
+            "sixes": 0,
+            "out": 0,
+            "inn": 1
+          }
+        ],
+        "matches": 1
+      },
+      "A.Naharem": {
+        "name": "A.Naharem",
+        "innings": [
+          {
+            "runs": 0,
+            "balls": 1,
+            "fours": 0,
+            "sixes": 0,
+            "out": 0,
+            "inn": 1
+          }
+        ],
+        "matches": 1
+      }
+    },
+    "bowling": {}
+  },
+  "ODI": {
+    "batting": {},
+    "bowling": {}
+  },
+  "Test": {
+    "batting": {},
+    "bowling": {}
+  }
+}
