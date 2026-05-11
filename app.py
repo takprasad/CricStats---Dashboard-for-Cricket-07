@@ -94,7 +94,7 @@ Rules:
     }
 
     try:
-        resp = requests.post(llama_url, json=payload, timeout=60)
+        resp = requests.post(llama_url, json=payload, timeout=180)
         resp.raise_for_status()
         raw = resp.json()["choices"][0]["message"]["content"]
 

@@ -129,7 +129,7 @@ function renderDashboard(db) {
         <tbody>
           ${batters.map((b, i) => `<tr>
             <td class="td-rank ${i === 0 ? "td-rank-1" : i === 1 ? "td-rank-2" : i === 2 ? "td-rank-3" : ""}">${i + 1}</td>
-            <td>${b.name}${b.hundreds > 0 ? `<span class="badge b-100">💯×${b.hundreds}</span>` : ""}${b.fifties > 0 ? `<span class="badge b-50">50×${b.fifties}</span>` : ""}</td>
+            <td><span class="player-link" onclick="showPlayerCard('${b.name.replace(/'/g,"\\'")}', '${fmt}')">${b.name}</span>${b.hundreds > 0 ? `<span class="badge b-100">💯×${b.hundreds}</span>` : ""}${b.fifties > 0 ? `<span class="badge b-50">50×${b.fifties}</span>` : ""}</td>
             <td class="td-muted">${b.matches}</td>
             <td class="td-muted">${b.inns}</td>
             <td class="td-muted">${b.notOut}</td>
@@ -166,7 +166,7 @@ function renderDashboard(db) {
         <tbody>
           ${bowlers.map((b, i) => `<tr>
             <td class="td-rank ${i === 0 ? "td-rank-1" : i === 1 ? "td-rank-2" : i === 2 ? "td-rank-3" : ""}">${i + 1}</td>
-            <td>${b.name}${b.fiveW > 0 ? `<span class="badge b-5w">5W×${b.fiveW}</span>` : ""}</td>
+            <td><span class="player-link" onclick="showPlayerCard('${b.name.replace(/'/g,"\\'")}', '${fmt}')">${b.name}</span>${b.fiveW > 0 ? `<span class="badge b-5w">5W×${b.fiveW}</span>` : ""}</td>
             <td class="td-muted">${b.spells}</td>
             <td class="td-muted">${b.overs}</td>
             <td class="td-muted">${b.maidens}</td>
@@ -220,7 +220,7 @@ function calcBat(player) {
   const hundreds= inns.filter(i => i.runs >= 100 && i.runs < 200).length;
   const dbl     = inns.filter(i => i.runs >= 200).length;
   const hs      = inns.length ? Math.max(...inns.map(i => i.runs)) : 0;
-  const avg     = outs > 0 ? (runs / outs).toFixed(2) : runs + "*";
+  const avg     = outs > 0 ? (runs / outs).toFixed(2) : (runs > 0 ? runs.toFixed(2) : "-");
   const sr      = balls > 0 ? ((runs / balls) * 100).toFixed(1) : "0.0";
   return { name: player.name, matches: player.matches || inns.length, inns: inns.length, notOut, runs, hs, avg, sr, fours, sixes, fifties, hundreds, dbl };
 }
@@ -770,6 +770,101 @@ async function getLlamaUrl() {
     return "http://localhost:8080/v1/chat/completions";
   }
 }
+
+// ─────────────────────────────────────────────
+// PLAYER PROFILE CARD
+// ─────────────────────────────────────────────
+async function showPlayerCard(playerName, currentFmt) {
+  // Fetch full DB to get all-format data
+  let db;
+  try { db = await apiFetch("/api/db"); } catch (e) { alert("Could not load player data."); return; }
+
+  const fmts = ["T20", "ODI", "Test"];
+  const fmtColor = { T20: "var(--gold)", ODI: "var(--accent)", Test: "var(--blue)" };
+
+  // Build sections for each format
+  let sectionsHtml = "";
+
+  for (const fmt of fmts) {
+    const fmtData = db[fmt] || {};
+    const batRaw  = fmtData.batting  && fmtData.batting[playerName]  ? fmtData.batting[playerName]  : null;
+    const bowlRaw = fmtData.bowling  && fmtData.bowling[playerName]  ? fmtData.bowling[playerName]  : null;
+
+    // Also try case-insensitive match
+    if (!batRaw && fmtData.batting) {
+      const key = Object.keys(fmtData.batting).find(k => k.toLowerCase() === playerName.toLowerCase());
+      if (key) { /* use key */ }
+    }
+
+    if (!batRaw && !bowlRaw) continue;
+
+    const col = fmtColor[fmt];
+    sectionsHtml += `<div class="pc-fmt-section">
+      <div class="pc-fmt-label" style="color:${col}">${fmt}</div>`;
+
+    if (batRaw) {
+      const b = calcBat(batRaw);
+      sectionsHtml += `
+      <div class="pc-stat-group">
+        <div class="pc-group-title">🏏 Batting</div>
+        <div class="pc-stats-grid">
+          <div class="pc-stat"><div class="pc-val">${b.matches}</div><div class="pc-key">M</div></div>
+          <div class="pc-stat"><div class="pc-val">${b.inns}</div><div class="pc-key">INN</div></div>
+          <div class="pc-stat"><div class="pc-val">${b.notOut}</div><div class="pc-key">NO</div></div>
+          <div class="pc-stat"><div class="pc-val td-hi" style="color:var(--gold)">${b.runs}</div><div class="pc-key">RUNS</div></div>
+          <div class="pc-stat"><div class="pc-val">${b.hs}</div><div class="pc-key">HS</div></div>
+          <div class="pc-stat"><div class="pc-val">${b.avg}</div><div class="pc-key">AVG</div></div>
+          <div class="pc-stat"><div class="pc-val">${b.sr}</div><div class="pc-key">SR</div></div>
+          <div class="pc-stat"><div class="pc-val">${b.fours}</div><div class="pc-key">4s</div></div>
+          <div class="pc-stat"><div class="pc-val" style="color:var(--gold)">${b.sixes}</div><div class="pc-key">6s</div></div>
+          <div class="pc-stat"><div class="pc-val">${b.fifties}</div><div class="pc-key">50s</div></div>
+          <div class="pc-stat"><div class="pc-val" style="color:var(--gold)">${b.hundreds}</div><div class="pc-key">100s</div></div>
+          ${fmt === "Test" ? `<div class="pc-stat"><div class="pc-val">${b.dbl}</div><div class="pc-key">200s</div></div>` : ""}
+        </div>
+      </div>`;
+    }
+
+    if (bowlRaw) {
+      const bw = calcBowl(bowlRaw);
+      sectionsHtml += `
+      <div class="pc-stat-group">
+        <div class="pc-group-title">🎳 Bowling</div>
+        <div class="pc-stats-grid">
+          <div class="pc-stat"><div class="pc-val">${bw.spells}</div><div class="pc-key">SPELLS</div></div>
+          <div class="pc-stat"><div class="pc-val">${bw.overs}</div><div class="pc-key">OVERS</div></div>
+          <div class="pc-stat"><div class="pc-val">${bw.maidens}</div><div class="pc-key">MDNS</div></div>
+          <div class="pc-stat"><div class="pc-val">${bw.runs}</div><div class="pc-key">RUNS</div></div>
+          <div class="pc-stat"><div class="pc-val td-hi" style="color:var(--accent)">${bw.wickets}</div><div class="pc-key">WKTS</div></div>
+          <div class="pc-stat"><div class="pc-val">${bw.avg}</div><div class="pc-key">AVG</div></div>
+          <div class="pc-stat"><div class="pc-val" style="color:${econColor(bw.economy)}">${bw.economy}</div><div class="pc-key">ECON</div></div>
+          <div class="pc-stat"><div class="pc-val">${bw.sr}</div><div class="pc-key">SR</div></div>
+          <div class="pc-stat"><div class="pc-val" style="color:var(--red)">${bw.fiveW}</div><div class="pc-key">5W</div></div>
+          ${fmt === "Test" ? `<div class="pc-stat"><div class="pc-val">${bw.tenW}</div><div class="pc-key">10W</div></div>` : ""}
+        </div>
+      </div>`;
+    }
+
+    sectionsHtml += `</div>`;
+  }
+
+  if (!sectionsHtml) {
+    sectionsHtml = `<div style="color:var(--text2);text-align:center;padding:24px">No stats recorded for this player.</div>`;
+  }
+
+  const modal = document.getElementById("player-modal");
+  document.getElementById("pc-player-name").textContent = playerName;
+  document.getElementById("pc-body").innerHTML = sectionsHtml;
+  modal.classList.add("open");
+}
+
+function closePlayerCard() {
+  document.getElementById("player-modal").classList.remove("open");
+}
+
+// Close on backdrop click
+document.addEventListener("click", e => {
+  if (e.target.id === "player-modal") closePlayerCard();
+});
 
 // ─────────────────────────────────────────────
 // INIT
